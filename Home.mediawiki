@@ -1,0 +1,137 @@
+== Eeshow ‐ Schematics renderer and viewer ==
+
+Eeshow is a collection of programs that read schematics made by [http://kicad-pcb.org/ KiCad]'s [http://kicad-pcb.org/discover/eeschema/ Eeschema]. Eeshow can be used as interactive viewer, or as a command-line tool to convert schematics to PNG, PDF, Postscript, EPS, or FIG.<br />
+Eeshow can show the differences between two versions of schematics sheets and it can retrieve files directly from a [https://git-scm.com/ git] repository.<br />
+Eeshow was developed as part of the [http://neo900.org/ Neo900] project.
+
+=== Building eeshow ===
+
+Eeshow currently only works on Linux. To build, the development libraries for [http://www.gtk.org/ Gtk+ 3], [https://cairographics.org/ Cairo], and [https://libgit2.github.com/ libgit2] have to be installed. It also uses the command-line tools from transfig and [http://www.imagemagick.org/ ImageMagick].<br />
+On Ubuntu 16.04 and Debian 8.5, the names of the corresponding package would be <code>libgtk-3-dev</code>, <code>libcairo2-dev</code>, <code>libgit2-dev</code>, <code>transfig</code>, and <code>imagemagick</code>, e.g.,<br />
+
+<pre>sudo apt-get install libgtk-3-dev libcairo2-dev libgit2-dev transfig imagemagick</pre>
+
+On Fedora 24:
+
+<pre>sudo dnf install gtk3-devel cairo-devel libgit2-devel transfig ImageMagick</pre>
+Then download, compile, and install with<br /><br />
+
+<pre>git clone http://neo900.org/git/eeshow
+cd eeshow
+make
+sudo make install</pre>
+
+=== Motivation ===
+
+The Neo900 project uses complex schematics that are edited by several people. We keep a revision history in git. For such a collaborative project, it is crucial to coordinate changes and to be able to see exactly what happened when conflicts occur.<br />
+Unfortunately, it is not always easy to tell from a textual difference what has changed between two versions of schematics. Worse, even small changes can sometimes result in Eeschema producing large numbers of differences.
+
+Eeshow aims to provide a convenient means for visually comparing differences in schematics. Furthermore, by being able to work directly from a git repository and not requiring files to be changed on disk, it helps to streamline the workflow.
+
+Eeshow has evolved from the much older [http://projects.qi-hardware.com/index.php/p/eda-tools/source/tree/master/schhist schhist] project at [http://qi-hardware.com Qi-Hardware] that provided a collection of scripts that used Eeschema (with the help of Wolfgang Spraul's [http://projects.qi-hardware.com/index.php/p/eda-tools/source/tree/master/kicad-patches command-line patches]) to render schematics to bitmap images and then to compare these, producing a large HTML table.<br />
+However, this system was very slow and the approach of using a table would not have scaled to a project as large as Neo900.
+
+=== Walk-through ===
+
+Below is a quick tour of the key features of eeshow. We use the Neo900 schematics as an example. You can download them with:
+
+<pre>git clone http://neo900.org/git/ee
+cd ee/hw</pre>
+
+Start eeshow with:
+
+<pre>eeshow neo900.pro</pre>
+
+Eshow displays a progress bar while loading. Since it retrieves files from the project's entire revision history, this can take a moment. If the wait gets unbearable, consider using the option <code>-N depth</code> to limit the number of revision eeshow uses.<br />
+Eeshow will typically complain about not finding files or components. Such small problems are common in many projects, and eeshow just omits parts it can't find, and skips revisions it cannot load.
+
+Once done, eeshow displays the top-level page of the schematics. In our case, this page contains all the sub-sheets.
+
+[[File:wt-start.png]]
+
+You can drag to pan, use the scroll wheel or the + or - keys to zoom, * to fit the sheet to the window, click a sub-sheet symbol to open the respective sheet, get help with H, or exit with Q.
+
+[[File:wt-plain.png]]
+
+Sheets are rendered almost like in Eeschema. The main difference is that eeshow uses system fonts for text, which can sometimes produce small size differences.
+
+To return to the sheet next higher in the hierarchy, click on the box with the sheet name. To show eeshow's sheet index, click on the box with the name of the top sheet.
+
+[[File:wt-index.png]]
+
+The index shows thumbnails for all the sheets. Clicking on a thumbnail selects the respective sheet. Clicking anywhere else (or pressing Escape) returns to the sheet.
+
+While Eeschema largely avoids the use of settings that are invisible to the user, there is one major exception: pin types.<br />
+In eeshow, displaying symbols representing pin types can be toggled by pressing E.
+
+[[File:wt-pin-type.png]]
+
+Another extension of eeshow is that it can help navigate nets using global labels. When hovering over a global label, a pop-up showing the net name and the sheets on which it used appears. Clicking on a sheet goes there.<br />
+Furthermore, all occurreces of the global label on the sheet are highlighted. This highlighting remains effective also when changing sheets. It can be removed by pressing Escape.
+
+[[File:wt-glabel.png]]
+
+We now come to eeshow's main feature. On the left-hand side of the screen, a box with the latest revision in the git history is shown. Clicking on it displays the revision history, with all branches.
+
+[[File:wt-history.png]]
+
+Clicking on an entry shows the schematics as they were at that revision.
+
+To compare two revisions, click on the double triangle symbol and select the revision to compare with. Eeshow then displays the difference beteen the two.
+
+[[File:wt-diff.png]]
+
+The difference is generated by rendering both versions, then comparing them pixel by pixel for differences. This means that only changes resulting in a visible difference will be shown.
+
+[[File:wt-diff-old.png]]
+
+The two versions being compared can be shown also without differences: O shows the old version, N the new version, D the differences. Tab toggles between old and new.
+
+Versions can also be selected by clicking on the respective box in the upper left corner. Clicking on an already active version opens the history viewer for changing the version.
+
+[[File:wt-diff-new.png]]
+
+When showing differences, sub-sheets containing changes (or that have sub-sheets with changes) are highlighted. The same highlighting is also applied on the index page.
+
+[[File:wt-diff-index.png]]
+
+Note: eeshow bases this highlighting on comparing objects and their parameters ("delta mode"), not on rendering them and then comparing images ("diff mode").<br />
+This can sometimes produce diverging results, e.g., a sheet may be highlighted but have no visible changes.<br />
+Delta mode can also be selected for visualization, by pressing Shift-D. 
+
+=== Experimental features ===
+
+The following features are experimental and may exhibit quirks.
+
+==== Documentation ====
+
+Eeshow can be given a list of documents to show for components (identified by their component reference).<br />
+When hovering over a component, a pop-up appears, showing the component reference and the documents associated with it.<br />
+When clicking on a document entry, eeshow launches an external viewer to display the document.
+
+[[File:wt-doc.png]]
+
+Further details can be found towards the end of [https://github.com/robkam/eeshow/blob/master/eeshow/README README].
+
+The Neo900 project makes use of this functionality, as explained in the section "Viewing documentation" in<br />
+[https://github.com/robkam/eeshow/blob/master/eeshow/README README]
+
+==== Copy and paste ====
+
+To copy text from schematics to the clipboard, move the mouse on the text in question, push and hold the mouse button, and swipe/drag it a little.<br />
+The text is then highlighted and copied to the clipboard.<br />
+This requires the '''xsel''' command-line utility to be installed.
+
+[[File:wt-cp.png]]
+
+=== Non-interactive use ===
+
+Eeshow can also be used from the command line to render schematics. The most common use may be to render the schematics as PDF, with the command <code>eeplot</code>. Example:
+
+<pre>eeplot -o neo900.pdf neo900.pro</pre>
+
+The command <code>eediff</code> makes a pixel-wised comparison of two schematics sheets, like "diff mode" in eeshow does:
+
+<pre>eediff -o diff.png -s 2 6a9f71:neo900.pro neo900_SS_5.sch neo900.pro neo900_SS_5.sch</pre>
+
+Additional functions are explained in the [https://github.com/robkam/eeshow/blob/master/eeshow/README README].
